@@ -35,6 +35,7 @@ osint-suite/
 ├── domain-intel/        # Python  – domain → RDAP + crt.sh subdomains + A records
 ├── exif/                # Python  – image → EXIF GPS / camera / timestamps (Pillow)
 ├── reverse-image/       # Python  – image → reverse-image matches (Playwright/Yandex)
+├── google_lens/         # Python  – image → Google Lens results via r.jina.ai (stdlib)
 └── spiderfoot/          # Python  – full OSINT automation suite (vendored 3rd-party)
 ```
 
@@ -58,6 +59,7 @@ Most are Python, and they do NOT all share dependencies:
 | `domain-intel`       | Python (requests)        | the shared Poetry env below       |
 | `exif`               | Python (Pillow)          | the shared Poetry env below       |
 | `reverse-image`      | Python (Playwright)      | the shared Poetry env below (+ `playwright install chromium`) |
+| `google_lens`        | Python (stdlib)          | the shared Poetry env below       |
 | `scrapers/instagram` | JS Chrome extension      | loaded unpacked in Chrome         |
 | `scrapers/facebook`  | JS Chrome extension      | loaded unpacked in Chrome         |
 | `spiderfoot`         | Python, own pinned deps  | its own isolated venv (see below) |
@@ -65,8 +67,8 @@ Most are Python, and they do NOT all share dependencies:
 So the "shared environment" owns `pw-cracker`, `dehashed`, the recon helpers
 (`email-forge`, `wordlist-forge`, `gravatar`, `phone-intel`, `ip-intel`,
 `dossier`), the identity/infra pivots (`username-enum`, `gh-user`,
-`email-accounts`, `domain-intel`, `exif`), and `reverse-image` (needs a one-time
-`poetry run playwright install chromium`). The extensions have no Python. SpiderFoot ships ~25 old pinned dependencies
+`email-accounts`, `domain-intel`, `exif`), `reverse-image` (needs a one-time
+`poetry run playwright install chromium`), and `google_lens` (stdlib only). The extensions have no Python. SpiderFoot ships ~25 old pinned dependencies
 (`cryptography<4`, `pyOpenSSL<22`, `PyPDF2<2`, `networkx<2.7`, ...) plus its own
 `requirements.txt` and `.git`; merging those into the shared env would drag
 everything backwards, so it stays isolated on purpose.
@@ -154,6 +156,22 @@ poetry run python gh-user/gh.py <github-user>                  # GitHub user →
 poetry run python email-accounts/accounts.py <email>           # email → sites it's registered on (wraps holehe)
 poetry run python domain-intel/domain.py <domain>              # domain → RDAP + crt.sh subdomains + A records
 poetry run python exif/exif_read.py <image...>                 # image → EXIF GPS / camera / timestamps
+```
+
+### google_lens  (Python, shared env)
+
+Stdlib-only image reverse-search through Google Lens by way of `r.jina.ai`. Direct
+Lens is IP-blocked from this machine; the reader route works but is rate-limited
+(most attempts return HTTP 429, roughly one success every several minutes). Results
+are lookalike "visual matches", not identifications. Local images are uploaded to a
+public host (Catbox by default; Imgur needs `IMGUR_CLIENT_ID`) before Lens fetches
+them. See `google_lens/README.md`.
+
+```bash
+poetry run python google_lens/lens.py <image.jpg>             # upload + Lens search
+poetry run python google_lens/lens.py <image-url>              # Lens search from a public URL
+poetry run python google_lens/lens.py <image.jpg> --retries 10 --delay 25 --json out.json
+poetry run python google_lens/lens.py --selftest               # offline parser check
 ```
 
 ### spiderfoot  (Python, isolated)
